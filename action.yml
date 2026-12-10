@@ -1,0 +1,98 @@
+name: "Qoder Action Neo"
+description: "Review pull requests with the latest Qoder CLI and post inline comments plus a summary report."
+author: "Predidit"
+
+branding:
+  icon: "eye"
+  color: "green"
+
+inputs:
+  qoder_personal_access_token:
+    description: "Qoder personal access token. Store it as a secret."
+    required: true
+  github_token:
+    description: "Token that reads the pull request and posts the review. It needs contents: read and pull-requests: write."
+    required: false
+    default: ${{ github.token }}
+  pr_number:
+    description: "Pull request to review. Defaults to the pull request of the triggering event."
+    required: false
+    default: ${{ github.event.pull_request.number }}
+  model:
+    description: "Qoder model, as listed by `qodercli --list-models`."
+    required: false
+    default: "cantus"
+  language:
+    description: "Language of the summary and the comments."
+    required: false
+    default: "English"
+  review_rules:
+    description: "Project rules for the reviewer. They take precedence over the built-in guidance."
+    required: false
+    default: ""
+  exclude:
+    description: "Newline-separated globs of files whose diff is left out, such as generated code. Patterns without a slash match file names at any depth."
+    required: false
+    default: ""
+  qodercli_version:
+    description: "Version of @qoder-ai/qodercli to install."
+    required: false
+    default: "latest"
+  flags:
+    description: "Extra qodercli arguments, separated by whitespace."
+    required: false
+    default: ""
+
+outputs:
+  review_url:
+    description: "URL of the posted review; empty when there was nothing to review."
+    value: ${{ steps.publish.outputs.review_url }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install Qoder CLI
+      id: cli
+      shell: bash
+      env:
+        QODERCLI_VERSION: ${{ inputs.qodercli_version || 'latest' }}
+      run: |
+        npm install -g "@qoder-ai/qodercli@${QODERCLI_VERSION}"
+        echo "version=$(qodercli --version)" >> "$GITHUB_OUTPUT"
+
+    - name: Prepare review workspace
+      id: prepare
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number }}
+        LANGUAGE: ${{ inputs.language }}
+        REVIEW_RULES: ${{ inputs.review_rules }}
+        EXCLUDE: ${{ inputs.exclude }}
+      run: node "$GITHUB_ACTION_PATH/src/review.mjs" prepare
+
+    # PR content is untrusted: the agent gets read-only tools and no GitHub token, and the script posts its output.
+    - name: Run Qoder review
+      if: steps.prepare.outputs.skip != 'true'
+      shell: bash
+      env:
+        QODER_PERSONAL_ACCESS_TOKEN: ${{ inputs.qoder_personal_access_token }}
+        MODEL: ${{ inputs.model || 'cantus' }}
+        FLAGS: ${{ inputs.flags }}
+      run: |
+        cd "$RUNNER_TEMP/qoder/workspace"
+        # shellcheck disable=SC2086
+        env -u GITHUB_TOKEN -u GH_TOKEN qodercli --print --model "$MODEL" --output-format json --no-session-persistence $FLAGS \
+          --tools Read Grep Glob -- "$(cat "$RUNNER_TEMP/qoder/prompt.md")" > "$RUNNER_TEMP/qoder/result.json" ||
+          { cat "$RUNNER_TEMP/qoder/result.json"; exit 1; }
+
+    - name: Publish review
+      id: publish
+      if: steps.prepare.outputs.skip != 'true'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        QODER_PERSONAL_ACCESS_TOKEN: ${{ inputs.qoder_personal_access_token }}
+        MODEL: ${{ inputs.model || 'cantus' }}
+        QODERCLI_VERSION: ${{ steps.cli.outputs.version }}
+      run: node "$GITHUB_ACTION_PATH/src/review.mjs" publish
