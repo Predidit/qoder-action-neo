@@ -1,6 +1,6 @@
 # Qoder Action Neo
 
-A GitHub Action that reviews pull requests with the latest [Qoder CLI](https://www.npmjs.com/package/@qoder-ai/qodercli). It posts one review per run: inline comments on the lines that need a change, and a summary report covering risks, verification advice and other suggestions.
+A GitHub Action that reviews pull requests with the latest [Qoder CLI](https://www.npmjs.com/package/@qoder-ai/qodercli). It posts one review per run: inline comments on the lines that need a change, and a summary report covering risks, verification advice and other suggestions. When the pull request is updated, the next run follows up on the previous review instead of starting over.
 
 It replaces [QoderAI/qoder-action](https://github.com/QoderAI/qoder-action), which pins an old CLI and no longer receives updates.
 
@@ -65,6 +65,7 @@ No checkout step is needed: the action fetches the pull request itself.
 | `language` | `English` | Language of the summary and the comments. |
 | `review_rules` | empty | Project rules for the reviewer. They take precedence over the built-in guidance, and violations are reported as issues. |
 | `exclude` | empty | Newline-separated globs of files whose diff is left out, such as generated code. Patterns without a slash match file names at any depth. |
+| `incremental` | `true` | Follow up on the previous review when the pull request is updated; `false` reviews the whole pull request every time. |
 | `qodercli_version` | `latest` | Version of `@qoder-ai/qodercli` to install. |
 | `flags` | empty | Extra `qodercli` arguments, such as `--reasoning-effort high`. |
 
@@ -75,6 +76,16 @@ The `review_url` output holds the URL of the posted review.
 1. The action installs the CLI, fetches the base branch and the pull request head into a temporary directory with a blobless partial fetch, and writes a review workspace: a description of the pull request, its diff annotated with line numbers, and the source tree at the head commit.
 2. `qodercli` reviews the workspace and answers with JSON: a summary and comments anchored to diff lines.
 3. A script checks every anchor against the diff and posts a single review. Comments that cannot be placed on the diff are listed in the summary instead.
+
+### Follow-up reviews
+
+Each review carries a hidden marker. On the next run the action finds the latest marked review and compares its commit with the new head:
+
+- If the head was already reviewed, or the diff of the pull request is unchanged (for example after a rebase that only picked up the base branch), the run stops without posting.
+- Otherwise the agent also gets the previous summary, the comment threads of earlier reviews with their replies, and the changes since the previous review. Lines added since then are marked in the diff, and new inline comments are only placed on them.
+- The follow-up summary reports which earlier issues are fixed, which remain and what is new. Threads the agent confirms as fixed are resolved.
+
+If the previously reviewed commit can no longer be fetched, every added line counts as new. Only reviews posted by a bot, or by the owner of `github_token`, are taken as previous reviews.
 
 ## Security
 

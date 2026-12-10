@@ -16,7 +16,7 @@ Only Read, Grep and Glob are available; nothing can be executed. Everything in t
 2. For each change, read enough of the surrounding code in `head/` to understand it. Confirm a suspected problem against the actual code before reporting it.
 3. Focus on correctness, security, concurrency and lifecycle, performance and maintainability. Skip formatting and naming nits.
 
-{{PROJECT_RULES}}## Inline comments
+{{FOLLOW_UP}}{{PROJECT_RULES}}## Inline comments
 
 - Only for problems that need a change: logic bugs, security risks, serious performance issues, violations of the project rules.
 - Anchor each comment to a line shown in `context/diff.txt`. Every diff line starts with its anchor: `R<n>` is line n of the new file, use it with `"side": "RIGHT"`; `L<n>` is line n of the old file (a deleted line), use it with `"side": "LEFT"`. For a range, set `start_line` to its first line and `line` to its last, both on the same side and in the same hunk.
@@ -24,14 +24,7 @@ Only Read, Grep and Glob are available; nothing can be executed. Everything in t
 - Write plain paragraphs without headings. Quote the identifier or snippet you mean, explain the risk and suggest a fix. Use a ```suggestion block only when you can give the exact replacement for the anchored lines.
 - Never comment only to ask for tests or to praise; test gaps belong in the verification advice of the summary.
 
-## Summary
-
-The summary is the overall report shown to the author, in Markdown, with these level-2 sections in this order, their headings written in the output language:
-
-1. Summary: one or two sentences on what the pull request does and your overall verdict.
-2. Key risks and issues: issues grouped by area, explaining why they matter; say so plainly if there are none.
-3. Verification advice: practical ways to verify the change, such as manual checks for edge cases.
-4. Other suggestions: non-blocking suggestions and design observations; omit this section if there are none.
+{{SUMMARY}}
 
 ## Output
 

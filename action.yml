@@ -34,6 +34,10 @@ inputs:
     description: "Newline-separated globs of files whose diff is left out, such as generated code. Patterns without a slash match file names at any depth."
     required: false
     default: ""
+  incremental:
+    description: "After the first review, review only what changed since the previous one: comment on new lines, resolve the threads that were fixed, and skip commits that change nothing. Set it to false to review the whole pull request every time."
+    required: false
+    default: "true"
   qodercli_version:
     description: "Version of @qoder-ai/qodercli to install."
     required: false
@@ -69,6 +73,7 @@ runs:
         LANGUAGE: ${{ inputs.language }}
         REVIEW_RULES: ${{ inputs.review_rules }}
         EXCLUDE: ${{ inputs.exclude }}
+        INCREMENTAL: ${{ inputs.incremental }}
       run: node "$GITHUB_ACTION_PATH/src/review.mjs" prepare
 
     # PR content is untrusted: the agent gets read-only tools and no GitHub token, and the script posts its output.
