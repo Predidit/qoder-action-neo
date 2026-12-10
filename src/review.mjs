@@ -464,7 +464,7 @@ async function publish() {
       await graphql('mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }', { id: threads[key] });
       resolved++;
     } catch (e) {
-      console.log(`::warning::Could not resolve the fixed review threads: ${e.message}`);
+      console.log(`::warning::Could not resolve the fixed review threads, which needs contents: write: ${e.message}`);
       break;
     }
   }

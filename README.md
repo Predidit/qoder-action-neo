@@ -59,7 +59,7 @@ No checkout step is needed: the action fetches the pull request itself.
 | Input | Default | Description |
 | --- | --- | --- |
 | `qoder_personal_access_token` | required | Qoder personal access token, stored as a secret. |
-| `github_token` | `github.token` | Reads the pull request and posts the review; needs `contents: read` and `pull-requests: write`. |
+| `github_token` | `github.token` | Reads the pull request and posts the review; needs `contents: read` and `pull-requests: write`. Resolving fixed threads in follow-up reviews needs `contents: write`. |
 | `pr_number` | the event's pull request | Pull request to review. Required for events other than pull requests. |
 | `model` | `cantus` | Qoder model, as listed by `qodercli --list-models`. |
 | `language` | `English` | Language of the summary and the comments. |
@@ -83,7 +83,7 @@ Each review carries a hidden marker. On the next run the action finds the latest
 
 - If the head was already reviewed, or the diff of the pull request is unchanged (for example after a rebase that only picked up the base branch), the run stops without posting.
 - Otherwise the agent also gets the previous summary, the comment threads of earlier reviews with their replies, and the changes since the previous review. Lines added since then are marked in the diff, and new inline comments are only placed on them.
-- The follow-up summary reports which earlier issues are fixed, which remain and what is new. Threads the agent confirms as fixed are resolved.
+- The follow-up summary reports which earlier issues are fixed, which remain and what is new. Threads the agent confirms as fixed are resolved, which GitHub only allows when the token has `contents: write`; without it the run logs a warning and the threads stay open.
 
 If the previously reviewed commit can no longer be fetched, every added line counts as new. Only reviews posted by a bot, or by the owner of `github_token`, are taken as previous reviews.
 

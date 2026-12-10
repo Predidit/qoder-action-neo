@@ -11,7 +11,7 @@ inputs:
     description: "Qoder personal access token. Store it as a secret."
     required: true
   github_token:
-    description: "Token that reads the pull request and posts the review. It needs contents: read and pull-requests: write."
+    description: "Token that reads the pull request and posts the review. It needs contents: read and pull-requests: write; resolving fixed threads in follow-up reviews needs contents: write."
     required: false
     default: ${{ github.token }}
   pr_number:
